@@ -68,3 +68,7 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid #5265
 
 .market-warning{color:#ffc477;font-size:.8rem;line-height:1.6;cursor:help}
 .detail-market-warning{margin-top:14px;padding:8px 12px;border:1px solid #8c6538;border-radius:5px;background:#ffc47708}
+
+/* Keep the period controls directly above the plot on every screen size. */
+.chart-area>.ranges{justify-content:flex-end;margin:16px 0 8px}
+.chart-area>.ranges button{min-height:44px}
