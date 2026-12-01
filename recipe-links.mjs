@@ -1,4 +1,4 @@
-import { professionLabel } from './professions.mjs?v=professions-1';
+import { professionLabel } from './professions.mjs?v=professions-2';
 // Direct uses only; a recipe's ingredients are never mistaken for its consumers.
 export function buildProductUses(items, catalog = {}) {
   const products = new Set(items.filter(item => item.recipe).map(item => item.id));

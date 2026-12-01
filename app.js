@@ -1,14 +1,15 @@
-import { professionLabel, materialProfessions, matchesProfession } from './professions.mjs?v=professions-1';
+import { professionLabel, materialProfessions, matchesProfession } from './professions.mjs?v=professions-2';
 import { marketStagnation, MARKET_WARNING_LABEL } from './market-activity.mjs?v=market-warning-1';
 import { money, signedMoney, percent, profitFor, recipeCosts, evaluateLatest, primaryPurchase, compareItems } from './economics.mjs?v=vendor-primary-1';
 import { selectTrades, chartPeriod, tradeLabel, statusLabel } from './trades.mjs';
-import { buildProductUses, questUsesFor, usageQuantity } from './recipe-links.mjs?v=professions-1';
+import { buildProductUses, questUsesFor, usageQuantity } from './recipe-links.mjs?v=professions-2';
 import { craftingCooldown } from './cooldowns.mjs?v=cooldowns-1';
-import { matchesRecipeFilters, recipeStatus, normalizePreferences, defaultFilters, STORAGE_KEY } from './recipe-filters.mjs?v=professions-1';
+import { matchesRecipeFilters, recipeStatus, normalizePreferences, defaultFilters, STORAGE_KEY } from './recipe-filters.mjs?v=professions-2';
 import { loadGameKnowledge } from './game-knowledge.mjs?v=game-knowledge-1';
-import { learningRequirements, craftingRequirements, craftingToolsNote } from './learning.mjs?v=professions-1';
+import { learningRequirements, craftingRequirements, craftingToolsNote } from './learning.mjs?v=professions-2';
 'use strict';
 const $ = id => document.getElementById(id);
+const professionBoxes = [...document.querySelectorAll('[data-profession]')];
 let preferences = normalizePreferences(null);
 try { preferences = normalizePreferences(JSON.parse(localStorage.getItem(STORAGE_KEY))); } catch {}
 let { filters } = preferences;
@@ -19,7 +20,7 @@ function savePreferences() {
  catch { $('storage-note').textContent='브라우저 저장이 차단되어 새로고침하면 필터가 초기화돼요.'; $('storage-note').hidden=false; }
 }
 function syncFilters() {
- $('profession-filter').value=filters.profession;
+ for(const box of professionBoxes)box.checked=!filters.hiddenProfessions.includes(box.dataset.profession);
  $('learned-filter').value=filters.status;
  $('character-level').value=filters.level??'';
  $('alchemy-skill').value=filters.skill??'';
@@ -43,7 +44,7 @@ function resetChartSeries(item){
 }
 function list(preserveSelection=false){
  const query=$('search').value.trim().toLocaleLowerCase('ko');
- const items=data.items.filter(i=>matchesProfession(i,filters.profession,materialUse,$('craft-only').checked)&&matchesRecipeFilters(i,filters,knowledge)&&(!$('craft-only').checked||i.recipe)&&(!$('trade-only').checked||data.trades.some(t=>t.id===i.id))&&(i.name.toLocaleLowerCase('ko').includes(query)||String(i.id).includes(query)));
+ const items=data.items.filter(i=>matchesProfession(i,filters.hiddenProfessions,materialUse,$('craft-only').checked)&&matchesRecipeFilters(i,filters,knowledge)&&(!$('craft-only').checked||i.recipe)&&(!$('trade-only').checked||data.trades.some(t=>t.id===i.id))&&(i.name.toLocaleLowerCase('ko').includes(query)||String(i.id).includes(query)));
  items.sort((a,b)=>compareItems(a,b,$('sort').value,evaluations));
  if(!preserveSelection && items.length && !items.some(i=>i.id===selected?.id)){selected=items[0];resetChartSeries(selected);}
  $('detail').hidden=!items.length;$('filter-empty').hidden=items.length>0;
@@ -222,10 +223,11 @@ $('chart').addEventListener('pointerleave',hideTooltip);
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>data&&render(),120);});
 $('reagent-trades').addEventListener('change',()=>data&&render());
 function refreshFilters(){if(data){list();render();}}
-for(const id of ['profession-filter','learned-filter','character-level','alchemy-skill','include-unknown']) {
- $(id).addEventListener(id==='character-level'||id==='alchemy-skill'?'input':'change',()=>{
+for(const control of [...professionBoxes,...['learned-filter','character-level','alchemy-skill','include-unknown'].map($)]) {
+ const id=control.id;
+ control.addEventListener(id==='character-level'||id==='alchemy-skill'?'input':'change',()=>{
   if(!$('character-level').validity.valid||!$('alchemy-skill').validity.valid)return;
-  filters={profession:$('profession-filter').value,status:$('learned-filter').value,level:$('character-level').value===''?null:Number($('character-level').value),skill:$('alchemy-skill').value===''?null:Number($('alchemy-skill').value),includeUnknown:$('include-unknown').checked};
+  filters={hiddenProfessions:professionBoxes.filter(b=>!b.checked).map(b=>b.dataset.profession),status:$('learned-filter').value,level:$('character-level').value===''?null:Number($('character-level').value),skill:$('alchemy-skill').value===''?null:Number($('alchemy-skill').value),includeUnknown:$('include-unknown').checked};
   savePreferences();refreshFilters();
  });
 }

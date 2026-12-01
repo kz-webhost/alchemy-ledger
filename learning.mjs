@@ -1,4 +1,4 @@
-import { professionLabel } from './professions.mjs?v=professions-1';
+import { professionLabel } from './professions.mjs?v=professions-2';
 // Learning requirements belong to the recipe, separate from potion use levels.
 export function learningRequirements(recipe) {
   const req = recipe?.requirements || {};

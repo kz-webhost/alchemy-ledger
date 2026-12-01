@@ -17,9 +17,11 @@ export function materialProfessions(items) {
   return used;
 }
 
-// "Products only" keeps that profession's products. Otherwise its materials match too,
+// With nothing hidden, items unrelated to any recipe are listed too. Otherwise keep the
+// shown professions' products and, unless "products only" is on, their materials,
 // including a product of another profession (a gold bar is an engineering material).
-export function matchesProfession(item, profession, materials, productsOnly) {
-  if (profession === 'all' || item.recipe?.prof === profession) return true;
-  return !productsOnly && Boolean(materials.get(item.id)?.has(profession));
+export function matchesProfession(item, hidden, materials, productsOnly) {
+  if (!hidden.length) return true;
+  const shown = prof => Object.hasOwn(PROFESSIONS, prof ?? '') && !hidden.includes(prof);
+  return shown(item.recipe?.prof) || (!productsOnly && [...materials.get(item.id) || []].some(shown));
 }

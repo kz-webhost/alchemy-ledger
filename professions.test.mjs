@@ -13,11 +13,14 @@ const stone = { id: 5, name: '암석' };
 const items = [herb, bar, powder, bomb, stone, { id: 6, name: '무관' }];
 const used = materialProfessions(items);
 const shown = (prof, only) => items.filter(i => matchesProfession(i, prof, used, only)).map(i => i.id).join();
-assert.equal(shown('all', false), '1,2,3,4,5,6');
-assert.equal(shown('alchemy', true), '2');
-assert.equal(shown('engineering', true), '3,4');
-assert.equal(shown('alchemy', false), '1,2');
-assert.equal(shown('engineering', false), '2,3,4,5');
+const A = 'alchemy', E = 'engineering';
+assert.equal(shown([], false), '1,2,3,4,5,6');
+assert.equal(shown([E], true), '2');
+assert.equal(shown([A], true), '3,4');
+assert.equal(shown([E], false), '1,2');
+assert.equal(shown([A], false), '2,3,4,5');
+assert.equal(shown([A, E], false), '');
+assert.equal(shown([A, E], true), '');
 
 // Alchemy skill must neither hide nor judge engineering recipes.
 const low = { ...defaultFilters(), skill: 100, includeUnknown: false };
@@ -26,10 +29,17 @@ assert.equal(matchesRecipeFilters(bomb, low, {}), true);
 assert.equal(matchesRecipeFilters(bomb, { ...low, level: 10 }, {}), false);
 
 // Filters saved before this option existed keep working; bad values fall back to all.
-assert.equal(normalizePreferences({ filters: { skill: 150 } }).filters.profession, 'all');
+const hidden = filters => normalizePreferences({ filters }).filters.hiddenProfessions.join();
+assert.equal(hidden({ skill: 150 }), '');
 assert.equal(normalizePreferences({ filters: { skill: 150 } }).filters.skill, 150);
-assert.equal(normalizePreferences({ filters: { profession: 'engineering' } }).filters.profession, 'engineering');
-assert.equal(normalizePreferences({ filters: { profession: 'toString' } }).filters.profession, 'all');
+assert.equal(hidden({ hiddenProfessions: [E, 'toString', null] }), E);
+assert.equal(hidden({ hiddenProfessions: [A, E] }), 'alchemy,engineering');
+assert.equal(hidden({ hiddenProfessions: 'engineering' }), '');
+// The earlier dropdown saved the one profession to show.
+assert.equal(hidden({ profession: E }), A);
+assert.equal(hidden({ profession: 'all' }), '');
+assert.equal(hidden({ profession: 'toString' }), '');
+assert.notEqual(defaultFilters().hiddenProfessions, defaultFilters().hiddenProfessions);
 
 assert.equal(learningRequirements(bar.recipe).skill, '연금술 숙련 225');
 assert.equal(learningRequirements(bomb.recipe).skill, '기계공학 숙련 미확인');
