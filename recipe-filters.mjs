@@ -1,3 +1,4 @@
+import { PROFESSIONS } from './professions.mjs?v=professions-1';
 // Character floors follow profession rank caps; potion use levels are unrelated.
 // https://www.wowhead.com/forever/guide/professions/overview
 export function learningLimits(recipe) {
@@ -21,6 +22,7 @@ export function matchesRecipeFilters(item, filters, knowledge) {
   const limits = learningLimits(item.recipe);
   for (const key of ['level', 'skill']) {
     if (filters[key] == null) continue;
+    if (key === 'skill' && item.recipe.prof !== 'alchemy') continue; // the skill entered is alchemy
     if (limits[key] == null) { if (!filters.includeUnknown) return false; }
     else if (limits[key] > filters[key]) return false;
   }
@@ -28,13 +30,14 @@ export function matchesRecipeFilters(item, filters, knowledge) {
 }
 
 export const STORAGE_KEY = 'alchemy-ledger-recipe-filters-v1';
-export const defaultFilters = () => ({ status: 'all', level: null, skill: null, includeUnknown: true });
+export const defaultFilters = () => ({ profession: 'all', status: 'all', level: null, skill: null, includeUnknown: true });
 
 export function normalizePreferences(value) {
   const filters = defaultFilters();
   if (!value || typeof value !== 'object') return { filters };
   const saved = value.filters || {};
   if (['all', 'learned', 'unlearned', 'unknown'].includes(saved.status)) filters.status = saved.status;
+  if (Object.hasOwn(PROFESSIONS, saved.profession ?? '')) filters.profession = saved.profession;
   for (const [key, min, max] of [['level', 1, 60], ['skill', 0, 300]]) {
     if (Number.isInteger(saved[key]) && saved[key] >= min && saved[key] <= max) filters[key] = saved[key];
   }

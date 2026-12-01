@@ -1,3 +1,4 @@
+import { professionLabel } from './professions.mjs?v=professions-1';
 // Direct uses only; a recipe's ingredients are never mistaken for its consumers.
 export function buildProductUses(items, catalog = {}) {
   const products = new Set(items.filter(item => item.recipe).map(item => item.id));
@@ -17,7 +18,7 @@ export function buildProductUses(items, catalog = {}) {
       quantities.set(part.id, (quantities.get(part.id) || 0) + part.qty);
     }
     for (const [id, qty] of quantities) {
-      add(id, { item, out: item.id, name: item.name, prof: '연금술', qty, role: 'material' });
+      add(id, { item, out: item.id, name: item.name, prof: professionLabel(item.recipe), qty, role: 'material' });
     }
   }
   for (const [key, entry] of Object.entries(catalog.items || {})) {

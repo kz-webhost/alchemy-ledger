@@ -1,11 +1,12 @@
+import { professionLabel, materialProfessions, matchesProfession } from './professions.mjs?v=professions-1';
 import { marketStagnation, MARKET_WARNING_LABEL } from './market-activity.mjs?v=market-warning-1';
 import { money, signedMoney, percent, profitFor, recipeCosts, evaluateLatest, primaryPurchase, compareItems } from './economics.mjs?v=vendor-primary-1';
 import { selectTrades, chartPeriod, tradeLabel, statusLabel } from './trades.mjs';
-import { buildProductUses, questUsesFor, usageQuantity } from './recipe-links.mjs?v=uses-1';
+import { buildProductUses, questUsesFor, usageQuantity } from './recipe-links.mjs?v=professions-1';
 import { craftingCooldown } from './cooldowns.mjs?v=cooldowns-1';
-import { matchesRecipeFilters, recipeStatus, normalizePreferences, defaultFilters, STORAGE_KEY } from './recipe-filters.mjs?v=game-knowledge-1';
+import { matchesRecipeFilters, recipeStatus, normalizePreferences, defaultFilters, STORAGE_KEY } from './recipe-filters.mjs?v=professions-1';
 import { loadGameKnowledge } from './game-knowledge.mjs?v=game-knowledge-1';
-import { learningRequirements, craftingRequirements } from './learning.mjs?v=level-text-1';
+import { learningRequirements, craftingRequirements, craftingToolsNote } from './learning.mjs?v=professions-1';
 'use strict';
 const $ = id => document.getElementById(id);
 let preferences = normalizePreferences(null);
@@ -18,6 +19,7 @@ function savePreferences() {
  catch { $('storage-note').textContent='브라우저 저장이 차단되어 새로고침하면 필터가 초기화돼요.'; $('storage-note').hidden=false; }
 }
 function syncFilters() {
+ $('profession-filter').value=filters.profession;
  $('learned-filter').value=filters.status;
  $('character-level').value=filters.level??'';
  $('alchemy-skill').value=filters.skill??'';
@@ -29,7 +31,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const colors = ['#e4bf75','#85baff','#d9a0e8','#a9a1ff','#67cbd0','#f2a56f'];
 const dt = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 const shortDate = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit'});
-let data, byId, evaluations, productUses, selected, usageData={items:{}}, marketWarnings=new Map(), hours=0, hidden=new Set(), hoverPoints=[], plot;
+let data, byId, evaluations, productUses, selected, usageData={items:{}}, marketWarnings=new Map(), materialUse=new Map(), hours=0, hidden=new Set(), hoverPoints=[], plot;
 const date = t => dt.format(new Date(t*1000));
 function node(tag,attrs={},text){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!=null)e.textContent=text;return e;}
 function latest(item){return item.history.at(-1);}
@@ -41,7 +43,7 @@ function resetChartSeries(item){
 }
 function list(preserveSelection=false){
  const query=$('search').value.trim().toLocaleLowerCase('ko');
- const items=data.items.filter(i=>matchesRecipeFilters(i,filters,knowledge)&&(!$('craft-only').checked||i.recipe)&&(!$('trade-only').checked||data.trades.some(t=>t.id===i.id))&&(i.name.toLocaleLowerCase('ko').includes(query)||String(i.id).includes(query)));
+ const items=data.items.filter(i=>matchesProfession(i,filters.profession,materialUse,$('craft-only').checked)&&matchesRecipeFilters(i,filters,knowledge)&&(!$('craft-only').checked||i.recipe)&&(!$('trade-only').checked||data.trades.some(t=>t.id===i.id))&&(i.name.toLocaleLowerCase('ko').includes(query)||String(i.id).includes(query)));
  items.sort((a,b)=>compareItems(a,b,$('sort').value,evaluations));
  if(!preserveSelection && items.length && !items.some(i=>i.id===selected?.id)){selected=items[0];resetChartSeries(selected);}
  $('detail').hidden=!items.length;$('filter-empty').hidden=items.length>0;
@@ -91,7 +93,7 @@ function render(){
  const warning=marketWarnings.get(item.id);
  $('market-warning').hidden=!warning;$('market-warning').textContent=warning?MARKET_WARNING_LABEL:'';
  $('market-warning').title=warning?marketWarningTitle(warning):'';
- $('category').textContent=`${item.recipe?'제작품':'재료 / 경매 품목'} · ${typeof item.id==='number'?'아이템 '+item.id:'거래 기록 품목'}`;
+ $('category').textContent=`${item.recipe?professionLabel(item.recipe)+' 제작품':'재료 / 경매 품목'} · ${typeof item.id==='number'?'아이템 '+item.id:'거래 기록 품목'}`;
  $('learning').hidden=!item.recipe;
  if(item.recipe){
   const req=learningRequirements(item.recipe);
@@ -106,8 +108,10 @@ function render(){
  const tools=craftingRequirements(item.recipe);
  $('crafting-cooldown').hidden=!item.recipe||item.recipe.cooldown?.seconds===0;
  if(item.recipe){const cd=craftingCooldown(item.recipe);$('cooldown-value').textContent=cd.label;$('cooldown-note').textContent=cd.note;}
- $('crafting-requirements').hidden=!tools;
- $('crafting-tools').textContent=tools;
+ const toolsNote=craftingToolsNote(item.recipe);
+ $('crafting-requirements').hidden=!tools&&!toolsNote;
+ $('crafting-tools').textContent=tools;$('crafting-tools').hidden=!tools;
+ $('crafting-tools-note').textContent=toolsNote;$('crafting-tools-note').hidden=!toolsNote;
  const uses=productUses.get(item.id)||[];
  $('product-uses').hidden=!uses.length;
  $('product-use-list').replaceChildren();
@@ -218,10 +222,10 @@ $('chart').addEventListener('pointerleave',hideTooltip);
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>data&&render(),120);});
 $('reagent-trades').addEventListener('change',()=>data&&render());
 function refreshFilters(){if(data){list();render();}}
-for(const id of ['learned-filter','character-level','alchemy-skill','include-unknown']) {
+for(const id of ['profession-filter','learned-filter','character-level','alchemy-skill','include-unknown']) {
  $(id).addEventListener(id==='character-level'||id==='alchemy-skill'?'input':'change',()=>{
   if(!$('character-level').validity.valid||!$('alchemy-skill').validity.valid)return;
-  filters={status:$('learned-filter').value,level:$('character-level').value===''?null:Number($('character-level').value),skill:$('alchemy-skill').value===''?null:Number($('alchemy-skill').value),includeUnknown:$('include-unknown').checked};
+  filters={profession:$('profession-filter').value,status:$('learned-filter').value,level:$('character-level').value===''?null:Number($('character-level').value),skill:$('alchemy-skill').value===''?null:Number($('alchemy-skill').value),includeUnknown:$('include-unknown').checked};
   savePreferences();refreshFilters();
  });
 }
@@ -241,5 +245,5 @@ Promise.all([
  fetch('data.json?v='+document.querySelector('meta[name="data-version"]').content,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('data');return r.json();}),
  fetchKnowledge(),
  fetch('uses.json?v=uses-1',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('uses');return r.json();}).catch(()=>({items:{}}))
-]).then(([d,k,u])=>{data=d;usageData=u;applyGameKnowledge(k);data.trades??=[];$('trade-overview').textContent=`저장된 내 구매 ${data.trades.filter(t=>t.kind==='buy').length}건 / 판매 ${data.trades.filter(t=>t.kind==='sale').length}건`;byId=new Map(d.items.map(i=>[i.id,i]));marketWarnings=new Map(d.items.map(i=>[i.id,marketStagnation(i.history,d.updated)]));productUses=buildProductUses(d.items,usageData);evaluations=new Map(d.items.map(i=>[i.id,evaluateLatest(i,byId)]));selected=[...d.items].filter(i=>i.recipe).sort((a,b)=>compareItems(a,b,'profit',evaluations))[0]||d.items[0];resetChartSeries(selected);$('updated').textContent=`마지막 수집 ${date(d.updated)} (한국)`;list();render();}).catch(()=>{$('item-title').textContent='시세를 불러오지 못했어요';$('updated').textContent='시세 파일을 확인할 수 없습니다';$('error').hidden=false;$('error').textContent='페이지를 새로고침해 주세요. 계속 실패하면 시세 파일을 확인해 주세요.';});
+]).then(([d,k,u])=>{data=d;usageData=u;applyGameKnowledge(k);data.trades??=[];$('trade-overview').textContent=`저장된 내 구매 ${data.trades.filter(t=>t.kind==='buy').length}건 / 판매 ${data.trades.filter(t=>t.kind==='sale').length}건`;byId=new Map(d.items.map(i=>[i.id,i]));marketWarnings=new Map(d.items.map(i=>[i.id,marketStagnation(i.history,d.updated)]));materialUse=materialProfessions(d.items);productUses=buildProductUses(d.items,usageData);evaluations=new Map(d.items.map(i=>[i.id,evaluateLatest(i,byId)]));selected=[...d.items].filter(i=>i.recipe).sort((a,b)=>compareItems(a,b,'profit',evaluations))[0]||d.items[0];resetChartSeries(selected);$('updated').textContent=`마지막 수집 ${date(d.updated)} (한국)`;list();render();}).catch(()=>{$('item-title').textContent='시세를 불러오지 못했어요';$('updated').textContent='시세 파일을 확인할 수 없습니다';$('error').hidden=false;$('error').textContent='페이지를 새로고침해 주세요. 계속 실패하면 시세 파일을 확인해 주세요.';});
 setInterval(async()=>{if(data&&!document.hidden){applyGameKnowledge(await fetchKnowledge());refreshFilters();}},60000);
