@@ -73,3 +73,4 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid #5265
 .chart-area>.ranges{justify-content:flex-end;margin:16px 0 8px}
 .chart-area>.ranges button{min-height:44px}
 .profession-options{display:flex;flex-wrap:wrap;gap:0 20px}.recipe-filters .profession-options .check{margin-top:4px}
+.legend .clip-toggle{margin-left:auto}.legend .clip-toggle[aria-pressed=false]{opacity:1;text-decoration:none}.legend .clip-toggle[aria-pressed=true]{border-color:var(--gold);background:#3a352c;color:#f4d6a1}#chart .clip-label{font-size:13px;font-weight:600}
