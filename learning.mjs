@@ -19,6 +19,18 @@ export function learningRequirements(recipe) {
   return { skill, level, note, quest, reputation, use, acquisition };
 }
 
+// Who sells the recipe item: exported only for the auction house's faction (both-faction vendors included).
+export function recipeVendors(recipe, money) {
+  const req = recipe?.requirements || {};
+  const lines = (req.vendors || []).map(v => {
+    const where = [v.zone || '위치 미확인', v.coords].filter(Boolean).join(' ');
+    const cost = v.favor ? `상인의 호의 ${v.favor}개` : v.price != null ? money(v.price) : v.cost || '가격 미확인';
+    return `${v.name} (${[where, v.place, cost, v.stock ? `한정 ${v.stock}개` : ''].filter(Boolean).join(' · ')})`;
+  });
+  if (!lines.length && req.vendorsOtherFaction) lines.push('상대 진영 상인만 판매');
+  return lines;
+}
+
 // The engineering source lists stations only, so no listed tool does not mean none is needed.
 export function craftingToolsNote(recipe) {
   return recipe?.prof === 'engineering' ? '작업대 외에 필요한 도구는 확인되지 않았습니다.' : '';

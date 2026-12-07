@@ -6,7 +6,7 @@ import { buildProductUses, questUsesFor, usageQuantity } from './recipe-links.mj
 import { craftingCooldown } from './cooldowns.mjs?v=cooldowns-1';
 import { matchesRecipeFilters, recipeStatus, normalizePreferences, defaultFilters, STORAGE_KEY } from './recipe-filters.mjs?v=professions-2';
 import { loadGameKnowledge } from './game-knowledge.mjs?v=game-knowledge-1';
-import { learningRequirements, craftingRequirements, craftingToolsNote } from './learning.mjs?v=professions-2';
+import { learningRequirements, craftingRequirements, craftingToolsNote, recipeVendors } from './learning.mjs?v=vendors-1';
 import { outlierCap } from './chart-scale.mjs?v=outlier-1';
 'use strict';
 const $ = id => document.getElementById(id);
@@ -61,8 +61,12 @@ function list(preserveSelection=false){
   main.append(n,quote);
   const warning=marketWarnings.get(item.id);
   if(warning){const label=document.createElement('span');label.className='market-warning';label.textContent=MARKET_WARNING_LABEL;label.title=marketWarningTitle(warning);main.append(label);}
-  if(item.recipe){const req=learningRequirements(item.recipe),label=document.createElement('span');label.className='item-learning';label.textContent=`학습: ${[req.skill,req.level].filter(Boolean).join(' · ')}`;main.append(label);}
-  if(item.recipe){const req=learningRequirements(item.recipe);for(const text of [req.reputation,req.use])if(text){const label=document.createElement('span');label.className='item-learning';label.textContent=text;main.append(label);}}
+  // 이미 습득한 제조법은 학습 조건(숙련·레벨·평판)이 필요 없으니 목록에서 뺀다.
+  const learned=item.recipe&&recipeStatus(item,knowledge)==='learned';
+  if(item.recipe&&!learned){const req=learningRequirements(item.recipe),label=document.createElement('span');label.className='item-learning';label.textContent=`학습: ${[req.skill,req.level].filter(Boolean).join(' · ')}`;main.append(label);}
+  if(item.recipe){const req=learningRequirements(item.recipe);for(const text of [learned?'':req.reputation,req.use])if(text){const label=document.createElement('span');label.className='item-learning';label.textContent=text;main.append(label);}}
+  // 미습득·미확인 제조법은 누구에게서 무엇으로 살 수 있는지 함께 보여 준다.
+  if(item.recipe&&!learned){const vendors=recipeVendors(item.recipe,money);if(vendors.length){const label=document.createElement('span');label.className='item-learning item-vendor';label.textContent=`구입: ${vendors[0]}${vendors.length>1?` 외 ${vendors.length-1}곳`:''}`;main.append(label);}}
   const tools=craftingRequirements(item.recipe);
   if(item.recipe){const cd=craftingCooldown(item.recipe);if(cd.active){const label=document.createElement('span');label.className='item-cooldown';label.textContent=cd.label;main.append(label);}}
   if(tools){const label=document.createElement('span');label.className='item-tools';label.textContent=tools;main.append(label);}
@@ -106,6 +110,8 @@ function render(){
   $('learning-note').hidden=!req.note;$('learning-note').textContent=req.note;
   $('learning-acquisition').hidden=!req.acquisition;$('learning-acquisition').textContent=req.acquisition;
   $('learning-quest').hidden=!req.quest;$('learning-quest').textContent=req.quest;
+  const vendors=recipeStatus(item,knowledge)==='learned'?[]:recipeVendors(item.recipe,money);
+  $('learning-vendors').hidden=!vendors.length;$('learning-vendors').textContent=vendors.length?'제조법 구입처: '+vendors.join(' / '):'';
  }
  const tools=craftingRequirements(item.recipe);
  $('crafting-cooldown').hidden=!item.recipe||item.recipe.cooldown?.seconds===0;

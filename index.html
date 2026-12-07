@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
 <title>연금장부 — 시세 그래프</title><meta name="description" content="연금술·기계공학 아이템의 경매장 시세와 제작 재료비를 비교하는 공개 미리보기">
-<link rel="stylesheet" href="style.css?v=outlier-1"><script src="app.js?v=outlier-1" type="module"></script>
+<link rel="stylesheet" href="style.css?v=vendors-1"><script src="app.js?v=vendors-1" type="module"></script>
 </head>
 <body>
 <header class="masthead"><div class="brand"><svg viewBox="0 0 32 36" width="30" height="34" aria-hidden="true"><path d="M11 3h10M13 3v10L4 28q-2 5 4 5h16q6 0 4-5l-9-15V3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m9 23-3 6q-1 2 3 2h14q4 0 3-2l-3-6q-6 3-14 0" fill="currentColor"/></svg><div><h1>연금장부</h1><p>경매장 시세 그래프</p></div></div><div class="snapshot"><span class="badge">공개 미리보기</span><p id="updated">시세 불러오는 중</p></div></header>
@@ -15,7 +15,7 @@
 <p id="filter-empty" class="filter-empty" hidden>필터에 맞는 품목이 없어요. 전문기술·레벨·습득 조건을 바꾸거나 필터를 초기화해 주세요.</p>
 <section id="detail" class="detail" aria-label="선택한 아이템의 시세"><div class="detail-heading"><div><p id="category" class="muted">시세</p><h2 id="item-title" tabindex="-1">시세를 불러오고 있어요</h2></div></div>
 <p id="market-warning" class="market-warning detail-market-warning" role="status" hidden></p>
-<section id="learning" class="learning" aria-labelledby="learning-title" hidden><h3 id="learning-title">제조법 학습 조건</h3><p class="learning-values"><span id="learning-skill"></span><span id="learning-level"></span></p><p id="learning-reputation" hidden></p><p id="learning-acquisition" hidden></p><p id="learning-note"></p><p id="learning-quest" hidden></p><p id="item-use-level" hidden></p></section>
+<section id="learning" class="learning" aria-labelledby="learning-title" hidden><h3 id="learning-title">제조법 학습 조건</h3><p class="learning-values"><span id="learning-skill"></span><span id="learning-level"></span></p><p id="learning-reputation" hidden></p><p id="learning-acquisition" hidden></p><p id="learning-note"></p><p id="learning-quest" hidden></p><p id="learning-vendors" class="learning-vendors" hidden></p><p id="item-use-level" hidden></p></section>
 <section id="crafting-cooldown" class="crafting-cooldown" aria-labelledby="cooldown-title" hidden><h3 id="cooldown-title">제작 쿨타임</h3><p id="cooldown-value"></p><p id="cooldown-note" class="muted"></p></section>
 <section id="crafting-requirements" class="crafting-requirements" aria-labelledby="crafting-requirements-title" hidden><h3 id="crafting-requirements-title">제작에 필요한 도구·시설</h3><p id="crafting-tools"></p><p id="crafting-tools-note" class="muted" hidden></p></section>
 <section id="product-uses" class="product-uses" aria-labelledby="product-uses-title" hidden><h3 id="product-uses-title">다른 제작의 재료·도구</h3><ul id="product-use-list"></ul></section>
