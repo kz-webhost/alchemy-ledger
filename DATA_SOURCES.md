@@ -15,3 +15,7 @@
 - **한국어 명칭:** 위 서버 자료의 한국어 제목과 [Wowhead Forever](https://www.wowhead.com/forever)의 게임 툴팁에서 확인했습니다.
 
 수집 범위 밖의 퀘스트나 조건이 있을 수 있습니다. 사용처 표시는 현재 캐릭터가 그 제조법을 배우거나 퀘스트를 수락할 수 있다는 의미는 아닙니다. 도구는 비소모 용도로 따로 표시합니다.
+
+# 상점 판매가
+
+상인에게 팔 때 받는 개당 금액은 [EverlookDB 클라이언트 아이템 자료](https://everlookdb.com/downloads/items.json)의 `sell` 필드(동 단위, build 1.60.1.71309)를 공개 품목 ID에 한해 추출했습니다. 확인일: 2026-12-09. 아이템 자료 설명: [Downloads](https://everlookdb.com/data.html), [필드 설명](https://everlookdb.com/syntax.html). 게임에서 `GetItemInfo`로 확인·저장한 개당 판매가가 있으면 그 값을 우선하며, 상점 구매가·할인율로 환산하지 않습니다. 게임 데이터의 저작권은 Blizzard Entertainment에 있습니다.

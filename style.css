@@ -75,3 +75,20 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid #5265
 .chart-area>.ranges button{min-height:44px}
 .profession-options{display:flex;flex-wrap:wrap;gap:0 20px}.recipe-filters .profession-options .check{margin-top:4px}
 .legend .clip-toggle{margin-left:auto}.legend .clip-toggle[aria-pressed=false]{opacity:1;text-decoration:none}.legend .clip-toggle[aria-pressed=true]{border-color:var(--gold);background:#3a352c;color:#f4d6a1}#chart .clip-label{font-size:13px;font-weight:600}
+
+/* Keep the vendor sell value visible beside each item's auction quote. */
+.workspace{max-width:1488px;grid-template-columns:440px minmax(0,1fr)}
+.catalog-columns,.item{display:grid;grid-template-columns:minmax(0,1fr) 86px 90px;gap:10px}
+.catalog-columns{padding:12px 18px 8px;align-items:center;border-bottom:1px solid var(--line);font-size:.875rem;color:var(--muted)}
+.catalog-columns>span:last-child{text-align:right}
+.catalog-columns button{border:0;padding:6px 0;font-size:.875rem;color:var(--gold);text-align:right;white-space:nowrap}
+.catalog-columns button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
+.item-main{overflow-wrap:anywhere}
+.item-vendor-sell{color:var(--gold);font-size:.95rem;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.item-performance{min-width:0;font-size:.875rem}
+.item-secondary{max-width:90px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.stats .vendor-sell-stat dd{color:var(--gold)}
+.vendor-sell-note{font-size:.875rem;color:var(--muted);line-height:1.8;margin-bottom:18px}
+@media(max-width:1100px) and (min-width:701px){.workspace{grid-template-columns:370px minmax(0,1fr)}}
+@media(max-width:700px){.workspace{grid-template-columns:1fr}.catalog-columns,.item{grid-template-columns:minmax(0,1fr) 80px 82px;gap:8px}.catalog-columns{padding-inline:17px}.item-vendor-sell{font-size:.875rem}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

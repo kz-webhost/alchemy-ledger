@@ -59,6 +59,12 @@ export function primaryPurchase(evaluation) {
 export function compareItems(a, b, mode, evaluations) {
   const names = () => a.name.localeCompare(b.name, 'ko');
   if (mode === 'name') return names();
+  if (mode === 'vendor-sell') {
+    const av = vendorSellPrice(a), bv = vendorSellPrice(b);
+    if (av == null) return bv == null ? names() : 1;
+    if (bv == null) return -1;
+    return bv - av || names();
+  }
   const key = mode === 'price' ? 'sale' : mode === 'margin' ? 'margin' : 'profit';
   const value = item => {
     const evaluation = evaluations.get(item.id);
@@ -68,4 +74,14 @@ export function compareItems(a, b, mode, evaluations) {
   if (av == null) return bv == null ? names() : 1;
   if (bv == null) return -1;
   return bv - av || names();
+}
+
+export function vendorSellPrice(item) {
+  const value = item?.vendorSellPrice;
+  return Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+export function vendorSellText(item) {
+  const price = vendorSellPrice(item);
+  return price == null ? '미확인' : price === 0 ? '판매 불가' : money(price);
 }

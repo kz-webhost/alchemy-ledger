@@ -1,6 +1,6 @@
 import { professionLabel, materialProfessions, matchesProfession } from './professions.mjs?v=professions-2';
 import { marketStagnation, MARKET_WARNING_LABEL } from './market-activity.mjs?v=market-warning-1';
-import { money, signedMoney, percent, profitFor, recipeCosts, evaluateLatest, primaryPurchase, compareItems } from './economics.mjs?v=vendor-primary-1';
+import { money, signedMoney, percent, profitFor, recipeCosts, evaluateLatest, primaryPurchase, compareItems, vendorSellPrice, vendorSellText } from './economics.mjs?v=vendor-sell-1';
 import { selectTrades, chartPeriod, tradeLabel, statusLabel } from './trades.mjs';
 import { buildProductUses, questUsesFor, usageQuantity } from './recipe-links.mjs?v=professions-2';
 import { craftingCooldown } from './cooldowns.mjs?v=cooldowns-1';
@@ -49,6 +49,7 @@ function list(preserveSelection=false){
  items.sort((a,b)=>compareItems(a,b,$('sort').value,evaluations));
  if(!preserveSelection && items.length && !items.some(i=>i.id===selected?.id)){selected=items[0];resetChartSeries(selected);}
  $('detail').hidden=!items.length;$('filter-empty').hidden=items.length>0;
+ $('vendor-sell-sort').setAttribute('aria-pressed',$('sort').value==='vendor-sell');
  $('count').textContent=`${items.length}개 품목`;
  $('items').replaceChildren();
  for(const item of items){
@@ -80,7 +81,8 @@ function list(preserveSelection=false){
   const margin=document.createElement('span');margin.className='item-margin';margin.textContent=item.recipe?(primary.profit==null?'시세 부족':percent(primary.margin)):'재료';
   performance.append(profit,margin);
   if(ev.hasVendor){const secondary=document.createElement('span');secondary.className='item-secondary';secondary.textContent='경매 '+signedMoney(ev.profit)+' / '+percent(ev.margin);secondary.title='경매장 구매 기준 · 재료비 '+money(ev.cost);performance.append(secondary);}
-  b.append(main,performance);b.onclick=()=>{selected=item;resetChartSeries(selected);list();render();};$('items').append(b);
+  const vendor=document.createElement('span');vendor.className='item-vendor-sell';vendor.textContent=vendorSellText(item);vendor.title=vendorSellPrice(item)==null?'상점 판매가 미확인':`상인에게 팔 때 받는 개당 가격 · ${vendorSellPrice(item).toLocaleString('ko-KR')}동`;
+  b.append(main,vendor,performance);b.onclick=()=>{selected=item;resetChartSeries(selected);list();render();};$('items').append(b);
  }
  if(!items.length){const p=document.createElement('p');p.className='muted';p.style.padding='16px';p.textContent='일치하는 품목이 없어요.';$('items').append(p);}
 }
@@ -146,6 +148,8 @@ function render(){
   meta.textContent=[`퀘스트 ${quest.id}`,quest.minLevel?`${quest.minLevel}레벨 이상`:'',faction].filter(Boolean).join(' · ');
   li.append(name,qty,meta);$('quest-use-list').append(li);
  }
+ $('vendor-sell').textContent=vendorSellText(item);
+ $('vendor-sell').title=vendorSellPrice(item)==null?'게임에서 확인되지 않은 가격입니다.':`개당 ${vendorSellPrice(item).toLocaleString('ko-KR')}동`;
  $('latest').textContent=money(last?.min);$('average').textContent=money(priced.length?priced.reduce((s,p)=>s+p.min,0)/priced.length:null);
  const ev=evaluations.get(item.id),primary=primaryPurchase(ev);
  $('quantity').textContent=last?.qty!=null?`${last.qty.toLocaleString('ko-KR')}개`:'—';
@@ -289,3 +293,5 @@ Promise.all([
  fetch('uses.json?v=uses-1',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('uses');return r.json();}).catch(()=>({items:{}}))
 ]).then(([d,k,u])=>{data=d;usageData=u;applyGameKnowledge(k);data.trades??=[];$('trade-overview').textContent=`저장된 내 구매 ${data.trades.filter(t=>t.kind==='buy').length}건 / 판매 ${data.trades.filter(t=>t.kind==='sale').length}건`;byId=new Map(d.items.map(i=>[i.id,i]));marketWarnings=new Map(d.items.map(i=>[i.id,marketStagnation(i.history,d.updated)]));materialUse=materialProfessions(d.items);productUses=buildProductUses(d.items,usageData);evaluations=new Map(d.items.map(i=>[i.id,evaluateLatest(i,byId)]));selected=[...d.items].filter(i=>i.recipe).sort((a,b)=>compareItems(a,b,'profit',evaluations))[0]||d.items[0];resetChartSeries(selected);$('updated').textContent=`마지막 수집 ${date(d.updated)} (한국)`;list();render();}).catch(()=>{$('item-title').textContent='시세를 불러오지 못했어요';$('updated').textContent='시세 파일을 확인할 수 없습니다';$('error').hidden=false;$('error').textContent='페이지를 새로고침해 주세요. 계속 실패하면 시세 파일을 확인해 주세요.';});
 setInterval(async()=>{if(data&&!document.hidden){applyGameKnowledge(await fetchKnowledge());refreshFilters();}},60000);
+
+$('vendor-sell-sort').onclick=()=>{$('sort').value='vendor-sell';list(true);render();};
