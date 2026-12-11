@@ -65,7 +65,7 @@ function list(preserveSelection=false){
   // 이미 습득한 제조법은 학습 조건(숙련·레벨·평판)이 필요 없으니 목록에서 뺀다.
   const learned=item.recipe&&recipeStatus(item,knowledge)==='learned';
   if(item.recipe&&!learned){const req=learningRequirements(item.recipe),label=document.createElement('span');label.className='item-learning';label.textContent=`학습: ${[req.skill,req.level].filter(Boolean).join(' · ')}`;main.append(label);}
-  if(item.recipe){const req=learningRequirements(item.recipe);for(const text of [learned?'':req.reputation,req.use])if(text){const label=document.createElement('span');label.className='item-learning';label.textContent=text;main.append(label);}}
+  if(item.recipe&&!learned){const req=learningRequirements(item.recipe);if(req.reputation){const label=document.createElement('span');label.className='item-learning';label.textContent=req.reputation;main.append(label);}}
   // 미습득·미확인 제조법은 누구에게서 무엇으로 살 수 있는지 함께 보여 준다.
   if(item.recipe&&!learned){const vendors=recipeVendors(item.recipe,money);if(vendors.length){const label=document.createElement('span');label.className='item-learning item-vendor';label.textContent=`구입: ${vendors[0]}${vendors.length>1?` 외 ${vendors.length-1}곳`:''}`;main.append(label);}}
   const tools=craftingRequirements(item.recipe);
