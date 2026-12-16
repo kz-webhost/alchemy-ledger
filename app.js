@@ -31,8 +31,9 @@ syncFilters();
 const BUY_COLOR='#6bd6ff', SALE_COLOR='#f6cf68';
 const NS = 'http://www.w3.org/2000/svg';
 const colors = ['#e4bf75','#85baff','#d9a0e8','#a9a1ff','#67cbd0','#f2a56f'];
-const dt = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
-const shortDate = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit'});
+const dt = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const axisDate = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',weekday:'short'});
+const axisTime = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let data, byId, evaluations, productUses, selected, usageData={items:{}}, marketWarnings=new Map(), materialUse=new Map(), hours=0, hidden=new Set(), hoverPoints=[], plot, fullRange=false;
 const date = t => dt.format(new Date(t*1000));
 function node(tag,attrs={},text){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!=null)e.textContent=text;return e;}
@@ -170,7 +171,7 @@ function render(){
  $('legend').replaceChildren();
  for(const s of series){const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',!hidden.has(s.key));const sw=document.createElement('span');sw.className='swatch';sw.style.setProperty('--series-color',s.color);b.append(sw,document.createTextNode(s.label));b.onclick=()=>{hidden.has(s.key)?hidden.delete(s.key):hidden.add(s.key);render();};$('legend').append(b);}
  for(const [key,label,color] of [['buy','■ 내 구매',BUY_COLOR],['sale','◆ 내 판매 / ◇ 추정',SALE_COLOR]]){const b=document.createElement('button');b.type='button';b.style.color=color;b.setAttribute('aria-pressed',!hidden.has(key));b.textContent=label;b.onclick=()=>{hidden.has(key)?hidden.delete(key):hidden.add(key);render();};$('legend').append(b);}
- const svg=$('chart');svg.replaceChildren(node('title',{id:'chart-title'},`${item.name} 시세 그래프`),node('desc',{id:'chart-description'},'가로축은 한국 시각, 세로축은 개당 가격입니다. 상세 값은 시세 기록 표에 있습니다.'));
+ const svg=$('chart');svg.replaceChildren(node('title',{id:'chart-title'},`${item.name} 시세 그래프`),node('desc',{id:'chart-description'},'가로축은 한국 기준 날짜·요일·시각, 세로축은 개당 가격입니다. 상세 값은 시세 기록 표에 있습니다.'));
  const width=Math.max(280,svg.getBoundingClientRect().width),height=width<500?300:410;
  svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
  const x0=64,x1=width-12,y0=18,y1=height-60;
@@ -192,7 +193,12 @@ function render(){
  }
  for(let i=0;i<=4;i++){const yy=y1-(y1-y0)*i/4;svg.append(node('line',{x1:x0,x2:x1,y1:yy,y2:yy,class:'grid'}),node('text',{x:x0-12,y:yy+5,'text-anchor':'end'},money(max*i/4)));}
  const ticks=width<500?2:4;
- for(let i=0;i<=ticks;i++){const t=from+(to-from)*i/ticks;svg.append(node('text',{x:x(t),y:height-25,'text-anchor':i===0?'start':i===ticks?'end':'middle'},to-from>2*86400?shortDate.format(new Date(t*1000))+' '+date(t).split(' ').at(-1):date(t).split(' ').at(-1)));}
+ for(let i=0;i<=ticks;i++){
+  const t=from+(to-from)*i/ticks, stamp=new Date(t*1000), xx=x(t);
+  const label=node('text',{x:xx,y:y1+22,'text-anchor':i===0?'start':i===ticks?'end':'middle'});
+  label.append(node('tspan',{x:xx},axisDate.format(stamp)),node('tspan',{x:xx,dy:18},axisTime.format(stamp)));
+  svg.append(label);
+ }
  const barWidth=Math.min(22,Math.max(2,(x1-x0)/Math.max(1,points.length)*.55));
  for(const p of points){const h=(p.qty||0)/qtyMax*(y1-y0)*.2;svg.append(node('rect',{x:Math.max(x0,x(p.t)-barWidth/2),y:y1-h,width:Math.min(barWidth,x1-Math.max(x0,x(p.t)-barWidth/2)),height:h,fill:'#98a6ba','fill-opacity':'.22'}));}
  const triangle=(cx,cy)=>`M${cx},${cy-6}L${cx+6},${cy+4}L${cx-6},${cy+4}Z`;
