@@ -40,7 +40,9 @@ function node(tag,attrs={},text){const e=document.createElementNS(NS,tag);for(co
 function latest(item){return item.history.at(-1);}
 function priceAt(id,t){const h=byId.get(id)?.history||[];let lo=0,hi=h.length-1,idx=-1;while(lo<=hi){const m=(lo+hi)>>1;if(h[m].t<=t){idx=m;lo=m+1;}else hi=m-1;}for(let i=idx;i>=0;i--)if(h[i].min!=null)return h[i].min;return null;}
 function costAt(item,t,vendor=false){const costs=recipeCosts(item,byId,id=>priceAt(id,t));return vendor?costs.vendorCost:costs.cost;}
+let priceZoom=1;
 function resetChartSeries(item){
+ priceZoom=1;
  hidden=new Set(['auction-cost']);
  for(const part of item?.recipe?.parts||[]){const price=byId.get(part.id)?.vendorPrice;if(Number.isFinite(price)&&price>0)hidden.add(part.id);}
 }
@@ -182,16 +184,31 @@ function render(){
  const groupOf=new Map(visible.map((s,i)=>[s.key==='min'?item.id:s.key,i]));
  for(const t of marks){if(!groupOf.has(t.id)){groupOf.set(t.id,groups.length);groups.push([]);}groups[groupOf.get(t.id)].push(t.price);}
  const cap=outlierCap(groups),clip=cap!=null&&!fullRange;
- const max=Math.max(1,clip?cap:Math.max(0,...groups.flat()))*1.15, qtyMax=Math.max(1,...points.map(p=>p.qty||0));
- const over=v=>clip&&v>max;
- const x=t=>x0+(t-from)/Math.max(1,to-from)*(x1-x0), y=v=>y1-Math.min(v,max)/max*(y1-y0);
+ const autoMax=Math.max(1,clip?cap:Math.max(0,...groups.flat()))*1.15;
+ const qtyMax=Math.max(1,...points.map(p=>p.qty||0));
+ let limit=1;
+ while(limit<16 && autoMax/limit>=8)limit*=2;
+ priceZoom=Math.min(priceZoom,limit);
+ $('zoom-in').disabled=priceZoom>=limit;
+ $('zoom-out').disabled=priceZoom<=0.5 || !groups.some(group=>group.length);
+ $('zoom-reset').disabled=priceZoom===1;
+ $('zoom-reset').textContent=priceZoom===1?'자동':priceZoom+'배 · 자동';
+ const span=autoMax/priceZoom;
+ const focusSeries=visible.find(s=>s.key==='min') || visible[0];
+ const recent=focusSeries?.points.findLast(p=>p.v!=null && p.v<=autoMax);
+ const center=recent?.v ?? marks.findLast(t=>t.price<=autoMax)?.price ?? autoMax/2;
+ const min=Math.max(0,Math.min(autoMax-span,center-span/2));
+ const max=min+span;
+ const over=v=>v>max || v<min;
+ const x=t=>x0+(t-from)/Math.max(1,to-from)*(x1-x0);
+ const y=v=>y1-(Math.max(min,Math.min(v,max))-min)/span*(y1-y0);
  const clipped=[];
  if(cap!=null){
   const b=document.createElement('button');b.type='button';b.className='clip-toggle';b.setAttribute('aria-pressed',fullRange);
   b.textContent='전체 범위';b.title=fullRange?'누르면 크게 튄 값을 빼고 대부분의 값에 맞춰 세로축을 다시 잡아요.':'크게 튄 값이 위쪽 끝(▲)에 잘려 있어요. 누르면 모든 값이 들어오게 세로축을 넓혀요.';
-  b.onclick=()=>{fullRange=!fullRange;render();};$('legend').append(b);
+  b.onclick=()=>{fullRange=!fullRange;priceZoom=1;render();};$('legend').append(b);
  }
- for(let i=0;i<=4;i++){const yy=y1-(y1-y0)*i/4;svg.append(node('line',{x1:x0,x2:x1,y1:yy,y2:yy,class:'grid'}),node('text',{x:x0-12,y:yy+5,'text-anchor':'end'},money(max*i/4)));}
+ for(let i=0;i<=4;i++){const yy=y1-(y1-y0)*i/4;svg.append(node('line',{x1:x0,x2:x1,y1:yy,y2:yy,class:'grid'}),node('text',{x:x0-12,y:yy+5,'text-anchor':'end'},money(min+span*i/4)));}
  const ticks=width<500?2:4;
  for(let i=0;i<=ticks;i++){
   const t=from+(to-from)*i/ticks, stamp=new Date(t*1000), xx=x(t);
@@ -207,10 +224,10 @@ function render(){
   for(const p of s.points){
    if(p.v==null){active=false;run=null;continue;}
    path+=`${active?'L':'M'}${x(p.t)},${y(p.v)} `;active=true;
-   if(over(p.v)){if(!run){run={x:x(p.t),v:p.v,color:s.color};clipped.push(run);}else if(p.v>run.v){run.x=x(p.t);run.v=p.v;}}else run=null;
+   if(over(p.v)){if(!run || (run.v<min)!==(p.v<min)){run={x:x(p.t),v:p.v,color:s.color};clipped.push(run);}else if(p.v<min?p.v<run.v:p.v>run.v){run.x=x(p.t);run.v=p.v;}}else run=null;
   }
   svg.append(node('path',{d:path,class:'plot-line',stroke:s.color}));
-  for(const p of s.points)if(p.v!=null)svg.append(over(p.v)?node('path',{d:triangle(x(p.t),y(p.v)),fill:s.color,class:'dot'}):node('circle',{cx:x(p.t),cy:y(p.v),r:3.5,fill:s.color,class:'dot'}));
+  for(const p of s.points)if(p.v!=null)svg.append(over(p.v)?node('path',{d:triangle(x(p.t),y(p.v)),transform:p.v<min?'rotate(180 '+x(p.t)+' '+y1+')':'',fill:s.color,class:'dot'}):node('circle',{cx:x(p.t),cy:y(p.v),r:3.5,fill:s.color,class:'dot'}));
  }
  for(const [index,t] of marks.entries()){
   const cx=x(t.t),cy=y(t.price),color=t.kind==='buy'?BUY_COLOR:SALE_COLOR;
@@ -226,9 +243,9 @@ function render(){
   if(placed.length>=6)break;
   if(placed.some(px=>Math.abs(px-c.x)<84))continue;
   placed.push(c.x);
-  const label=node('text',{x:Math.max(x0+42,Math.min(x1-42,c.x)),y:y0-6,'text-anchor':'middle',class:'clip-label'},'▲ '+money(c.v));label.style.fill=c.color;svg.append(label);
+  const label=node('text',{x:Math.max(x0+42,Math.min(x1-42,c.x)),y:c.v<min?y1-9:y0-6,'text-anchor':'middle',class:'clip-label'},(c.v<min?'▼ ':'▲ ')+money(c.v));label.style.fill=c.color;svg.append(label);
  }
- if(clip)svg.querySelector('desc').textContent+=` 크게 튄 값 ${clipped.length}곳은 위쪽 끝에 ▲와 실제 가격으로 표시했습니다.`;
+ if(clipped.length)svg.querySelector('desc').textContent+=` 범위를 벗어난 구간은 ▲ 또는 ▼로 표시했습니다.`;
  svg.append(node('line',{id:'crosshair',x1:x0,x2:x0,y1:y0,y2:y1,stroke:'#c7d2e2','stroke-dasharray':'4 4',visibility:'hidden'}));
  $('empty').hidden=points.length>0||marks.length>0;
  $('tooltip').hidden=true;
@@ -285,6 +302,14 @@ $('reset-recipe-filters').addEventListener('click',()=>{filters=defaultFilters()
 $('trade-only').addEventListener('change',()=>{if($('trade-only').checked)$('craft-only').checked=false;refreshFilters();});
 $('sort').addEventListener('change',refreshFilters);
 $('search').addEventListener('input',refreshFilters);$('craft-only').addEventListener('change',refreshFilters);
+function setPriceZoom(level){
+ if(!selected)return;
+ priceZoom=level;
+ render();
+}
+$('zoom-in').onclick=()=>setPriceZoom(priceZoom*2);
+$('zoom-out').onclick=()=>setPriceZoom(priceZoom/2);
+$('zoom-reset').onclick=()=>setPriceZoom(1);
 $('ranges').addEventListener('click',e=>{const b=e.target.closest('[data-hours]');if(b&&data){hours=Number(b.dataset.hours);render();}});
 function applyGameKnowledge(result) {
  knowledge=result.snapshot?.items||{};

@@ -71,8 +71,13 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid #5265
 .detail-market-warning{margin-top:14px;padding:8px 12px;border:1px solid #8c6538;border-radius:5px;background:#ffc47708}
 
 /* Keep the period controls directly above the plot on every screen size. */
-.chart-area>.ranges{justify-content:flex-end;margin:16px 0 8px}
-.chart-area>.ranges button{min-height:44px}
+.chart-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
+.price-zoom{display:flex;align-items:center;gap:4px;font-size:.875rem}
+.price-zoom span{margin-right:6px}
+.price-zoom button{min-width:44px;min-height:44px;font-size:1.125rem}
+.price-zoom #zoom-reset{min-width:98px;font-size:.875rem}
+.price-zoom button:disabled{opacity:.55;cursor:default}
+.chart-controls .ranges button{min-height:44px}
 .profession-options{display:flex;flex-wrap:wrap;gap:0 20px}.recipe-filters .profession-options .check{margin-top:4px}
 .legend .clip-toggle{margin-left:auto}.legend .clip-toggle[aria-pressed=false]{opacity:1;text-decoration:none}.legend .clip-toggle[aria-pressed=true]{border-color:var(--gold);background:#3a352c;color:#f4d6a1}#chart .clip-label{font-size:13px;font-weight:600}
 
