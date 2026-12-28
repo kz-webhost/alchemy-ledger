@@ -94,7 +94,7 @@ function outcome(value){return value==null?'neutral':value>0?'gain':value<0?'los
 function render(){
  const item=selected;
  const allTrades=selectTrades(data.trades,item,$('reagent-trades').checked);
- const {from,to}=chartPeriod(item,allTrades,data.updated,hours);
+ const {from,to}=chartPeriod(item,allTrades,Math.max(data.updated,item.history.at(-1)?.t||0),hours);
  const trades=allTrades.filter(t=>t.t>=from&&t.t<=to);
  const marks=trades.filter(t=>t.price!=null&&!hidden.has(t.kind));
  $('reagent-trades-label').hidden=!item.recipe;
@@ -322,7 +322,7 @@ Promise.all([
  fetch('data.json?v='+document.querySelector('meta[name="data-version"]').content,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('data');return r.json();}),
  fetchKnowledge(),
  fetch('uses.json?v=uses-1',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('uses');return r.json();}).catch(()=>({items:{}}))
-]).then(([d,k,u])=>{data=d;usageData=u;applyGameKnowledge(k);data.trades??=[];$('trade-overview').textContent=`저장된 내 구매 ${data.trades.filter(t=>t.kind==='buy').length}건 / 판매 ${data.trades.filter(t=>t.kind==='sale').length}건`;byId=new Map(d.items.map(i=>[i.id,i]));marketWarnings=new Map(d.items.map(i=>[i.id,marketStagnation(i.history,d.updated)]));materialUse=materialProfessions(d.items);productUses=buildProductUses(d.items,usageData);evaluations=new Map(d.items.map(i=>[i.id,evaluateLatest(i,byId)]));selected=[...d.items].filter(i=>i.recipe).sort((a,b)=>compareItems(a,b,'profit',evaluations))[0]||d.items[0];resetChartSeries(selected);$('updated').textContent=`마지막 수집 ${date(d.updated)} (한국)`;list();render();}).catch(()=>{$('item-title').textContent='시세를 불러오지 못했어요';$('updated').textContent='시세 파일을 확인할 수 없습니다';$('error').hidden=false;$('error').textContent='페이지를 새로고침해 주세요. 계속 실패하면 시세 파일을 확인해 주세요.';});
+]).then(([d,k,u])=>{data=d;usageData=u;applyGameKnowledge(k);data.trades??=[];$('trade-overview').textContent=`저장된 내 구매 ${data.trades.filter(t=>t.kind==='buy').length}건 / 판매 ${data.trades.filter(t=>t.kind==='sale').length}건`;byId=new Map(d.items.map(i=>[i.id,i]));marketWarnings=new Map(d.items.map(i=>[i.id,marketStagnation(i.history,Math.max(d.updated,i.history.at(-1)?.t||0))]));materialUse=materialProfessions(d.items);productUses=buildProductUses(d.items,usageData);evaluations=new Map(d.items.map(i=>[i.id,evaluateLatest(i,byId)]));selected=[...d.items].filter(i=>i.recipe).sort((a,b)=>compareItems(a,b,'profit',evaluations))[0]||d.items[0];resetChartSeries(selected);$('updated').textContent=`전체 ${date(d.updated)}${d.flaskUpdated ? ` · 영약·재료 ${date(d.flaskUpdated)}` : ""} (한국)`;list();render();}).catch(()=>{$('item-title').textContent='시세를 불러오지 못했어요';$('updated').textContent='시세 파일을 확인할 수 없습니다';$('error').hidden=false;$('error').textContent='페이지를 새로고침해 주세요. 계속 실패하면 시세 파일을 확인해 주세요.';});
 setInterval(async()=>{if(data&&!document.hidden){applyGameKnowledge(await fetchKnowledge());refreshFilters();}},60000);
 
 $('vendor-sell-sort').onclick=()=>{$('sort').value='vendor-sell';list(true);render();};
