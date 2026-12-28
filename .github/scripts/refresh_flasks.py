@@ -39,10 +39,21 @@ def parse(html, query):
     return stamp, obj
 
 
+HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36"),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "ko-KR,ko;q=0.9",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Site": "none",
+    "Upgrade-Insecure-Requests": "1",
+}
+
+
 def fetch(query):
     url = 'https://wowf.io/ko/auction-house?' + urllib.parse.urlencode({'h': 'kr-113', 'q': query})
-    request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; AlchemyLedger/1.0)',
-                                                   'Accept-Language': 'ko-KR,ko;q=0.9'})
+    request = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(request, timeout=20) as response:
         return parse(response.read().decode('utf-8'), query)
 
