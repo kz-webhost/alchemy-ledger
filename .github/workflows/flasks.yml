@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '1,16,31,46 * * * *'
   workflow_dispatch:
+    inputs:
+      snapshot:
+        description: Optional public KR Horde flask quotes from the local collector
+        type: string
+        required: false
 permissions:
   contents: write
   pages: write
@@ -24,6 +29,8 @@ jobs:
           ref: flask-quota
           path: .quota
       - name: Collect public flask and material prices
+        env:
+          FLASK_SNAPSHOT: ${{ inputs.snapshot }}
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -32,7 +39,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- data.json; then exit 0; fi
+          if git diff --quiet -- data.json; then
+            echo "No changed quotes"
+            exit 0
+          fi
           git add -- data.json index.html
           git commit -m 'Refresh flask and ingredient prices'
           git pull --rebase origin main

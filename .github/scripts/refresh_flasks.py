@@ -1,6 +1,8 @@
 """Public auction data only. Never reads game files or a character profile."""
 import datetime as dt
 import json
+import os
+import urllib.error
 from pathlib import Path
 import re
 import subprocess
@@ -54,8 +56,12 @@ HEADERS = {
 def fetch(query):
     url = 'https://wowf.io/ko/auction-house?' + urllib.parse.urlencode({'h': 'kr-113', 'q': query})
     request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=20) as response:
-        return parse(response.read().decode('utf-8'), query)
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return parse(response.read().decode('utf-8'), query)
+    except urllib.error.HTTPError as exc:
+        print(f"WOWF HTTP {exc.code} ({exc.headers.get('server', 'gateway')})", flush=True)
+        raise
 
 
 def save_quota(times):
@@ -158,13 +164,34 @@ def merge(data, updates):
     return changed
 
 
+def local_quotes(raw, now):
+    result = {}
+    for item, quote in json.loads(raw).items():
+        price = quote.get('min', 0)
+        if (set(quote) - {'t', 'qty', 'min'} or not item.isdecimal()
+                or not all(type(n) is int and 0 <= n < 2**53 for n in quote.values())
+                or (quote['qty'] == 0) != (price == 0)
+                or quote['t'] > now + 60):
+            raise ValueError('Invalid local quote')
+        if quote['t'] > now - 86400:
+            result[int(item)] = quote
+    return result
+
+
 if __name__ == '__main__':
     file = Path('data.json')
-    searches = Searches()
-    try:
-        updates = collect(json.loads(file.read_text()), searches)
-    finally:
-        searches.close()
+    raw = os.getenv('FLASK_SNAPSHOT')
+    if raw:
+        updates = local_quotes(raw, time.time())
+    else:
+        searches = Searches()
+        try:
+            updates = collect(json.loads(file.read_text()), searches)
+        except (OSError, ValueError, StopIteration) as error:
+            print(f"::warning::WOWF unavailable ({type(error).__name__}). Retaining last quotes. Local dispatch remains enabled.")
+            updates = {}
+        finally:
+            searches.close()
     # Refresh before merging, so game knowledge commits made while waiting survive.
     subprocess.run(['git', 'pull', '--ff-only', 'origin', 'main'], check=True)
     data = json.loads(file.read_text())
