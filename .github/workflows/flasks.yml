@@ -20,11 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
           fetch-depth: 2
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        if: inputs.snapshot == ''
         with:
           ref: flask-quota
           path: .quota

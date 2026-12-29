@@ -2,13 +2,11 @@
 import datetime as dt
 import json
 import os
-import urllib.error
 from pathlib import Path
 import re
 import subprocess
 import time
 import urllib.parse
-import urllib.request
 
 BUDGET = 20  # macOS reserves the other 260 searches in each rolling hour
 LEDGER = Path('.quota')
@@ -55,13 +53,17 @@ HEADERS = {
 
 def fetch(query):
     url = 'https://wowf.io/ko/auction-house?' + urllib.parse.urlencode({'h': 'kr-113', 'q': query})
-    request = urllib.request.Request(url, headers=HEADERS)
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            return parse(response.read().decode('utf-8'), query)
-    except urllib.error.HTTPError as exc:
-        print(f"WOWF HTTP {exc.code} ({exc.headers.get('server', 'gateway')})", flush=True)
-        raise
+    # Use HTTP/2 with response compression on the hosted Linux runner.
+    # No automatic redirects or retries: each search must debit the shared budget.
+    cmd = ['curl', '--silent', '--show-error', '--compressed', '--http2',
+           '--max-time', '20', '--write-out', '\n%{http_code}']
+    for key, value in HEADERS.items():
+        cmd.extend(['--header', f'{key}: {value}'])
+    response = subprocess.check_output(cmd + [url])
+    body, status = response.rsplit(b'\n', 1)
+    if status != b'200':
+        raise OSError(f'WOWF HTTP {int(status)}')
+    return parse(body.decode('utf-8'), query)
 
 
 def save_quota(times):
@@ -187,8 +189,10 @@ if __name__ == '__main__':
         searches = Searches()
         try:
             updates = collect(json.loads(file.read_text()), searches)
-        except (OSError, ValueError, StopIteration) as error:
-            print(f"::warning::WOWF unavailable ({type(error).__name__}). Retaining last quotes. Local dispatch remains enabled.")
+        except (OSError, subprocess.CalledProcessError) as error:
+            print(f"::warning::{error}. Keeping latest verified quotes.")
+            if json.loads(file.read_text()).get('flaskUpdated', 0) < time.time() - 5400:
+                raise
             updates = {}
         finally:
             searches.close()
