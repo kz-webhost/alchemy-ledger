@@ -12,7 +12,7 @@ permissions:
   contents: write
   pages: write
 concurrency:
-  group: flask-prices
+  group: flask-prices-${{ inputs.snapshot && 'local' || 'hosted' }}
   cancel-in-progress: false
 jobs:
   prices:
@@ -35,7 +35,9 @@ jobs:
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          python3 .github/scripts/refresh_flasks.py
+          python3 -B .github/scripts/test_flasks.py
+          python3 -B .github/scripts/refresh_flasks.py
+          grep -Fq '<meta name="robots" content="noindex,nofollow' index.html
       - name: Publish changed prices
         env:
           GH_TOKEN: ${{ github.token }}

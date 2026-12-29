@@ -53,7 +53,7 @@ HEADERS = {
 
 def fetch(query):
     url = 'https://wowf.io/ko/auction-house?' + urllib.parse.urlencode({'h': 'kr-113', 'q': query})
-    # Use HTTP/2 with response compression on the hosted Linux runner.
+    # Use HTTP/2 with response compression on the GitHub runner.
     # No automatic redirects or retries: each search must debit the shared budget.
     cmd = ['curl', '--silent', '--show-error', '--compressed', '--http2',
            '--max-time', '20', '--write-out', '\n%{http_code}']
