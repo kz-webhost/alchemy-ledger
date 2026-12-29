@@ -12,23 +12,18 @@ permissions:
   contents: write
   pages: write
 concurrency:
-  group: flask-prices-${{ inputs.snapshot && 'local' || 'hosted' }}
+  group: flask-prices
   cancel-in-progress: false
 jobs:
   prices:
     if: github.ref == 'refs/heads/main'
-    runs-on: ${{ inputs.snapshot && 'ubuntu-latest' || 'macos-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
           ref: main
           fetch-depth: 2
-      - uses: actions/checkout@v6
-        if: inputs.snapshot == ''
-        with:
-          ref: flask-quota
-          path: .quota
       - name: Collect public flask and material prices
         env:
           FLASK_SNAPSHOT: ${{ inputs.snapshot }}

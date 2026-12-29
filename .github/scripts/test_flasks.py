@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 import unittest
 import refresh_flasks as prices
+from unittest.mock import patch
+import auction_sources as sources
 
 
 class RefreshTests(unittest.TestCase):
@@ -12,15 +14,15 @@ class RefreshTests(unittest.TestCase):
     def test_targets_and_snapshot_probe(self):
         items, products, parts = prices.targets(self.data)
         self.assertEqual((len(products), len(parts)), (9, 12))
-        stamp = min(items[i]["history"][-1]["t"] for i in products | parts)
-        calls = []
+        self.assertIn(18256, parts)
 
-        def search(query):
-            calls.append(query)
-            return stamp, {"rows": [], "total": 0}
-
-        self.assertEqual(prices.collect(self.data, search), {})
-        self.assertEqual(calls, ["영약"])
+    def test_batch_sources_and_fallback(self):
+        self.assertEqual(sources.combine({1: {'t': 300, 'qty': 2}}, {1: {'t': 340, 'qty': 0}}),
+                         {1: {'t': 300, 'qty': 2}})
+        with patch.object(sources, 'fetch', side_effect=OSError), patch('builtins.print'):
+            self.assertEqual(sources.collect({1}, {1: {'t': 300, 'qty': 2}}), {1: {'t': 300, 'qty': 2}})
+            with self.assertRaises(RuntimeError):
+                sources.collect({1}, {})
 
     def test_scope_validation_and_timestamp_deduplication(self):
         sample = {"market": "KR 호드 PvP", "items": [
@@ -38,8 +40,28 @@ class RefreshTests(unittest.TestCase):
             prices.local_quotes('{"1":{"t":80,"qty":0,"owner":1}}', 100)
         self.assertEqual(sample["items"][2]["history"], [])
 
-    def test_partial_page_does_not_erase_prices(self):
-        self.assertEqual(prices.collect(self.data, lambda q: (2**31, {"rows": [], "total": 21})), {})
+        self.assertEqual(prices.merge(sample, {1: {'t': 170, 'min': 500, 'qty': 3}}), 0)
+        self.assertEqual(prices.merge(sample, {1: {'t': 3680, 'min': 500, 'qty': 3}}), 1)
+
+    def test_omissions_wrong_market_and_stale_data(self):
+        raw = {'as_of': '1970-01-01T01:00:00Z', 'house': {'house_id': 113, 'region': 'kr',
+               'house_type': 'real', 'ruleset_id': 2}, 'rows': []}
+        with patch.object(sources, 'fetch', return_value=raw):
+            self.assertEqual(sources.forever({1}, 3601), {})
+            with self.assertRaises(ValueError):
+                sources.forever({1}, 20000)
+            raw['house']['house_id'] = 110
+            with self.assertRaises(ValueError):
+                sources.forever({1}, 3601)
+
+    def test_only_explicit_null_means_no_listing(self):
+        data = {'scope': 'pvp-horde', 'unknown_ids': [], 'items': [
+            {'id': 1, 'current': {'updated_at': '1970-01-01T01:00:00Z', 'min': '550', 'quantity': 4}},
+            {'id': 2, 'current': None}]}
+        raw = {'data': data, 'meta': {'region': 'kr', 'version': 'forever'}}
+        with patch.object(sources, 'fetch', side_effect=[{'key': 'test'}, raw] * 2):
+            self.assertEqual(sources.azeroth({1, 2}, 3601)[2], {'t': 3600, 'min': 0, 'qty': 0})
+            self.assertEqual(set(sources.azeroth({1, 2, 3}, 3601)), {1})
 
 
 if __name__ == "__main__":
