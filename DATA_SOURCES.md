@@ -1,3 +1,11 @@
+# 영약과 직접 재료 시세
+
+한국 PvP 호드 경매장(113)의 영약과 직접 재료에 한해 품목 ID, 관측 시각, 개당 최저가(동), 매물 수량을 반영한다. 확인일 2026-12-29.
+
+- [WOWF.IO](https://wowf.io/ko/auction-house?h=kr-113) 경매장 검색 결과를 맥에서 확인한다.
+- Data: [AzerothAuctions](https://azerothauctions.com) · [공개 API](https://azerothauctions.com/developers/api). Forever 한국 `pvp-horde`의 현재 최저가와 수량을 사용한다. 전체 대상이 확인되고 시각도 일치하는 응답에서 알려진 품목의 `current`가 명시적으로 `null`일 때만 매물 없음으로 기록한다.
+- [Forever AH](https://forever-ah.com/api/) · Blizzard Battle.net API. 경매장 키 37의 지역, 규칙, 경매장 번호를 확인하고 현재 개당 최저가와 수량을 사용한다. 목록에서 빠진 품목은 그대로 둔다.
+
 # 기계공학 제조법 데이터
 
 `data.json`의 기계공학 제조법은 아래 자료에서 결과물·제작 수량·재료·작업대만 가져왔습니다. 자료 확인일: 2026-12-01.
